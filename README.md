@@ -33,7 +33,7 @@ FraudGuard/
 
 1. Clone the repository.
 
-   git clone https://github.com/your-username/FraudGuard.git
+   git clone (https://github.com/byteWithRiddhi/FraudGuard)
 
 2. Open the project folder.
 
