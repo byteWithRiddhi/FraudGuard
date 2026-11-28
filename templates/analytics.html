@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics - FraudGuard</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #6d28d9;
+            --primary-dark: #5b21b6;
+            --secondary: #10b981;
+            --background: #0f172a;
+            --surface: #1e293b;
+            --text: #e2e8f0;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, var(--background), #1a237e);
+            color: var(--text);
+            transition: all 0.3s ease-in-out;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Navigation Bar */
+        .navbar {
+            background-color: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(10px);
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .nav-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            color: var(--text);
+            font-size: 1.5rem;
+            font-weight: bold;
+            transition: transform 0.3s ease;
+        }
+
+        .logo:hover {
+            transform: scale(1.05);
+        }
+
+        .logo i {
+            color: var(--primary);
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1.5rem;
+        }
+
+        .nav-btn {
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            text-decoration: none;
+            color: var(--text);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-btn::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background-color: var(--primary);
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+
+        .nav-btn:hover::after {
+            transform: scaleX(1);
+        }
+
+        /* Dashboard Header */
+        .dashboard-header {
+            text-align: center;
+            margin-top: 100px;
+            margin-bottom: 2rem;
+            padding: 2rem 0;
+        }
+
+        .dashboard-header h1 {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .dashboard-header p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background-color: var(--surface);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+            color: var(--primary);
+        }
+
+        .stat-label {
+            color: var(--text-muted);
+            font-size: 1rem;
+        }
+
+        /* Charts Grid */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-card {
+            background-color: var(--surface);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-card h3 {
+            margin-bottom: 1.5rem;
+            font-size: 1.2rem;
+            color: var(--text-muted);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+
+        /* Transactions Table */
+        .transactions-card {
+            background-color: var(--surface);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .transactions-card h3 {
+            margin-bottom: 1.5rem;
+            font-size: 1.2rem;
+            color: var(--text-muted);
+        }
+
+        .transaction-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        .transaction-table th,
+        .transaction-table td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .transaction-table th {
+            font-weight: 600;
+            color: var(--text-muted);
+            background-color: rgba(0, 0, 0, 0.2);
+        }
+
+        .transaction-table tr:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .container {
+                padding: 15px;
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .chart-container {
+                height: 250px;
+            }
+
+            .transaction-table {
+                display: block;
+                overflow-x: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="nav-content">
+            <a href="/analytics" class="logo">
+                <i class="fas fa-shield-alt"></i> FraudGuard
+            </a>
+            <div class="nav-links">
+                <a href="{{ url_for('home') }}" class="nav-btn">Home</a>
+                <a href="{{ url_for('history') }}" class="nav-btn">History</a>
+                <a href="{{ url_for('adminpanel')}}" class="nav-btn">Admin Panel</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container">
+        <!-- Dashboard Header -->
+        <div class="dashboard-header">
+            <h1>Fraud Analytics Dashboard</h1>
+            <p>Real-time fraud detection insights and analysis</p>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value">{{ "%.1f"|format(analytics.avgRiskScore * 100) }}%</div>
+                <div class="stat-label">Detection Accuracy</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">{{ analytics.totalTransactions|default(0)|int }}</div>
+                <div class="stat-label">Transactions Analyzed</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">{{ analytics.suspiciousTransactions|default(0)|int }}</div>
+                <div class="stat-label">Potential Frauds Detected</div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="charts-grid">
+            <div class="chart-card">
+                <h3>Fraud Risk Distribution</h3>
+                <div class="chart-container">
+                    <canvas id="riskDistributionChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-card">
+                <h3>Transaction Volume by Category</h3>
+                <div class="chart-container">
+                    <canvas id="transactionVolumeChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Transactions Table -->
+        <div class="transactions-card">
+            <h3>High Risk Transactions</h3>
+            {% if fraud_data %}
+            <div class="table-responsive">
+                <table class="transaction-table">
+                    <thead>
+                        <tr>
+                            <th>Customer</th>
+                            <th>Amount</th>
+                            <th>Category</th>
+                            <th>Risk Score</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for transaction in fraud_data %}
+                        <tr>
+                            <td>{{ transaction.customer }}</td>
+                            <td>${{ transaction.amount }}</td>
+                            <td>{{ transaction.category }}</td>
+                            <td>{{ transaction.riskscore|round(2) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p>No high-risk transactions detected.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        // Calculate risk distribution from fraud data
+        function calculateRiskDistribution(fraudData, totalTransactions) {
+            // Default values if no data is available
+            if (!fraudData || fraudData.length === 0 || !totalTransactions) {
+                return {
+                    lowRisk: 70,
+                    mediumRisk: 25,
+                    highRisk: 5
+                };
+            }
+
+            // Count transactions by risk level
+            const highRiskCount = fraudData.length;
+            
+            // Estimate medium risk (transactions with risk score between 0.4 and 0.7)
+            // This is an estimate since we only have high risk transactions in fraud_data
+            const mediumRiskCount = Math.round(totalTransactions * 0.2); // Assuming about 20% are medium risk
+            
+            // Calculate low risk (remaining transactions)
+            const lowRiskCount = totalTransactions - highRiskCount - mediumRiskCount;
+            
+            // Calculate percentages
+            const lowRiskPercentage = (lowRiskCount / totalTransactions) * 100;
+            const mediumRiskPercentage = (mediumRiskCount / totalTransactions) * 100;
+            const highRiskPercentage = (highRiskCount / totalTransactions) * 100;
+            
+            return {
+                lowRisk: lowRiskPercentage,
+                mediumRisk: mediumRiskPercentage,
+                highRisk: highRiskPercentage
+            };
+        }
+
+        // Extract categories and count transactions per category
+        function calculateCategoryDistribution(fraudData) {
+            // Default data if no fraud data is available
+            if (!fraudData || fraudData.length === 0) {
+                return {
+                    categories: ['Shopping', 'Travel', 'Food', 'Entertainment', 'Other'],
+                    counts: [1200, 800, 300, 150, 97]
+                };
+            }
+            
+            // Count transactions by category
+            const categoryMap = {};
+            
+            fraudData.forEach(transaction => {
+                const category = transaction.category;
+                if (categoryMap[category]) {
+                    categoryMap[category]++;
+                } else {
+                    categoryMap[category] = 1;
+                }
+            });
+            
+            // Convert to arrays for Chart.js
+            const categories = Object.keys(categoryMap);
+            const counts = categories.map(category => categoryMap[category]);
+            
+            return { categories, counts };
+        }
+
+        // Get data from the template
+        const fraudData = {{ fraud_data|tojson|safe }};
+        const totalTransactions = {{ analytics.totalTransactions|default(0)|int }};
+        
+        // Calculate risk distribution
+        const riskDistribution = calculateRiskDistribution(fraudData, totalTransactions);
+        
+        // Calculate category distribution
+        const categoryDistribution = calculateCategoryDistribution(fraudData);
+
+        // Risk Distribution Chart
+        const riskCtx = document.getElementById('riskDistributionChart').getContext('2d');
+        new Chart(riskCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Low Risk', 'Medium Risk', 'High Risk'],
+                datasets: [{
+                    data: [
+                        riskDistribution.lowRisk, 
+                        riskDistribution.mediumRisk, 
+                        riskDistribution.highRisk
+                    ],
+                    backgroundColor: ['#10b981', '#f59e0b', '#ef4444']
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { color: '#e2e8f0' }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const label = context.label || '';
+                                const value = context.raw || 0;
+                                return `${label}: ${value.toFixed(1)}%`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Transaction Volume by Category Chart
+        const volumeCtx = document.getElementById('transactionVolumeChart').getContext('2d');
+        new Chart(volumeCtx, {
+            type: 'bar',
+            data: {
+                labels: categoryDistribution.categories,
+                datasets: [{
+                    label: 'Transaction Count',
+                    data: categoryDistribution.counts,
+                    backgroundColor: 'rgba(109, 40, 217, 0.7)',
+                    borderColor: '#6d28d9',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: { color: '#e2e8f0' }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.1)'
+                        },
+                        ticks: { color: '#e2e8f0' }
+                    },
+                    x: {
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.1)'
+                        },
+                        ticks: { color: '#e2e8f0' }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
+

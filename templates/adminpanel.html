@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transaction History - FraudGuard</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #6d28d9;
+            --primary-dark: #5b21b6;
+            --secondary: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --background: #0f172a;
+            --surface: #1e293b;
+            --surface-light: #334155;
+            --text: #e2e8f0;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--background), #1a237e);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 6rem auto 2rem;
+            padding: 0 1rem;
+        }
+
+        /* Navigation Bar */
+        .navbar {
+            background-color: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+            padding: 0.75rem 0;
+        }
+
+        .nav-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1200px;
+            margin: auto;
+            padding: 0 20px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            color: var(--text);
+            font-size: 1.5rem;
+            font-weight: bold;
+            transition: transform 0.3s ease;
+        }
+
+        .logo:hover {
+            transform: scale(1.05);
+        }
+
+        .logo i {
+            color: var(--primary);
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1.5rem;
+        }
+
+        .nav-btn {
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            text-decoration: none;
+            color: var(--text);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-btn::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background-color: var(--primary);
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+
+        .nav-btn:hover::after {
+            transform: scaleX(1);
+        }
+
+        /* Page Header */
+        .page-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .page-header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            color: var(--text);
+        }
+
+        .page-header p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        /* Dashboard Grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        /* Stats Cards */
+        .stats-card {
+            grid-column: span 3;
+            background-color: var(--surface);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .stats-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stats-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .stats-label {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .stats-icon {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .stats-success {
+            color: var(--secondary);
+        }
+
+        .stats-danger {
+            color: var(--danger);
+        }
+
+        .stats-warning {
+            color: var(--warning);
+        }
+
+        .stats-primary {
+            color: var(--primary);
+        }
+
+        /* Chart Cards */
+        .chart-card {
+            background-color: var(--surface);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-card h2 {
+            margin-bottom: 1rem;
+            font-size: 1.25rem;
+            color: var(--text);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+
+        .chart-card-full {
+            grid-column: span 12;
+        }
+
+        .chart-card-half {
+            grid-column: span 6;
+        }
+
+        /* Transactions Table */
+        .transactions-card {
+            grid-column: span 12;
+            background-color: var(--surface);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 2rem;
+        }
+
+        .transactions-card h2 {
+            margin-bottom: 1rem;
+            font-size: 1.25rem;
+            color: var(--text);
+        }
+
+        .transaction-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        .transaction-table th,
+        .transaction-table td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .transaction-table th {
+            font-weight: 600;
+            color: var(--text-muted);
+            background-color: rgba(0, 0, 0, 0.2);
+        }
+
+        .transaction-table tr:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .status-legit {
+            background-color: rgba(16, 185, 129, 0.2);
+            color: var(--secondary);
+        }
+
+        .status-fraud {
+            background-color: rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+        }
+
+        .status-suspicious {
+            background-color: rgba(245, 158, 11, 0.2);
+            color: var(--warning);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .stats-card {
+                grid-column: span 6;
+            }
+            
+            .chart-card-half {
+                grid-column: span 12;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .stats-card {
+                grid-column: span 12;
+            }
+            
+            .transaction-table {
+                display: block;
+                overflow-x: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="nav-content">
+            <a href="/" class="logo">
+                <i class="fas fa-shield-alt"></i> FraudGuard
+            </a>
+            <div class="nav-links">
+                <a href="{{ url_for('home') }}" class="nav-btn">Home</a>
+                <a href="{{ url_for('upload') }}" class="nav-btn">Upload</a>
+                <a href="{{ url_for('analytics') }}" class="nav-btn">Analytics</a>
+                <a href="{{ url_for('adminpanel') }}" class="nav-btn">Admin Panel</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container">
+        <!-- Page Header -->
+        <div class="page-header">
+            <h1>Transaction History</h1>
+            <p>View and analyze your past transaction data and fraud detection results</p>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="dashboard-grid">
+            <div class="stats-card">
+                <div class="stats-icon stats-primary">
+                    <i class="fas fa-exchange-alt"></i>
+                </div>
+                <div class="stats-value">12,547</div>
+                <div class="stats-label">Total Transactions</div>
+            </div>
+            <div class="stats-card">
+                <div class="stats-icon stats-success">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div class="stats-value">11,982</div>
+                <div class="stats-label">Legitimate Transactions</div>
+            </div>
+            <div class="stats-card">
+                <div class="stats-icon stats-warning">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <div class="stats-value">342</div>
+                <div class="stats-label">Suspicious Transactions</div>
+            </div>
+            <div class="stats-card">
+                <div class="stats-icon stats-danger">
+                    <i class="fas fa-ban"></i>
+                </div>
+                <div class="stats-value">223</div>
+                <div class="stats-label">Fraudulent Transactions</div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="dashboard-grid">
+            <!-- Fraud Trends Chart -->
+            <div class="chart-card chart-card-half">
+                <h2>Fraud Trends Over Time</h2>
+                <div class="chart-container">
+                    <canvas id="fraudTrendsChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Transaction Categories Chart -->
+            <div class="chart-card chart-card-half">
+                <h2>Transaction Categories</h2>
+                <div class="chart-container">
+                    <canvas id="categoriesChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Risk Score Distribution Chart -->
+            <div class="chart-card chart-card-full">
+                <h2>Risk Score Distribution</h2>
+                <div class="chart-container">
+                    <canvas id="riskDistributionChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Transactions Table -->
+        <div class="transactions-card">
+            <h2>Recent Transactions</h2>
+            <div class="table-responsive">
+                <table class="transaction-table">
+                    <thead>
+                        <tr>
+                            <th>Transaction ID</th>
+                            <th>Date</th>
+                            <th>Customer</th>
+                            <th>Amount</th>
+                            <th>Category</th>
+                            <th>Status</th>
+                            <th>Risk Score</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>TRX-2025-001</td>
+                            <td>Mar 6, 2025</td>
+                            <td>John Smith</td>
+                            <td>$1,245.78</td>
+                            <td>Electronics</td>
+                            <td><span class="status-badge status-legit">Legitimate</span></td>
+                            <td>0.12</td>
+                        </tr>
+                        <tr>
+                            <td>TRX-2025-002</td>
+                            <td>Mar 5, 2025</td>
+                            <td>Sarah Johnson</td>
+                            <td>$3,500.00</td>
+                            <td>Travel</td>
+                            <td><span class="status-badge status-fraud">Fraudulent</span></td>
+                            <td>0.92</td>
+                        </tr>
+                        <tr>
+                            <td>TRX-2025-003</td>
+                            <td>Mar 5, 2025</td>
+                            <td>Michael Brown</td>
+                            <td>$89.99</td>
+                            <td>Entertainment</td>
+                            <td><span class="status-badge status-legit">Legitimate</span></td>
+                            <td>0.08</td>
+                        </tr>
+                        <tr>
+                            <td>TRX-2025-004</td>
+                            <td>Mar 4, 2025</td>
+                            <td>Emily Davis</td>
+                            <td>$750.50</td>
+                            <td>Shopping</td>
+                            <td><span class="status-badge status-suspicious">Suspicious</span></td>
+                            <td>0.68</td>
+                        </tr>
+                        <tr>
+                            <td>TRX-2025-005</td>
+                            <td>Mar 4, 2025</td>
+                            <td>Robert Wilson</td>
+                            <td>$125.00</td>
+                            <td>Dining</td>
+                            <td><span class="status-badge status-legit">Legitimate</span></td>
+                            <td>0.15</td>
+                        </tr>
+                        <tr>
+                            <td>TRX-2025-006</td>
+                            <td>Mar 3, 2025</td>
+                            <td>Jennifer Lee</td>
+                            <td>$2,800.00</td>
+                            <td>Travel</td>
+                            <td><span class="status-badge status-fraud">Fraudulent</span></td>
+                            <td>0.95</td>
+                        </tr>
+                        <tr>
+                            <td>TRX-2025-007</td>
+                            <td>Mar 3, 2025</td>
+                            <td>David Miller</td>
+                            <td>$450.25</td>
+                            <td>Electronics</td>
+                            <td><span class="status-badge status-legit">Legitimate</span></td>
+                            <td>0.22</td>
+                        </tr>
+                        <tr>
+                            <td>TRX-2025-008</td>
+                            <td>Mar 2, 2025</td>
+                            <td>Lisa Anderson</td>
+                            <td>$1,050.00</td>
+                            <td>Shopping</td>
+                            <td><span class="status-badge status-suspicious">Suspicious</span></td>
+                            <td>0.65</td>
+                        </tr>
+                        <tr>
+                            <td>TRX-2025-009</td>
+                            <td>Mar 2, 2025</td>
+                            <td>James Taylor</td>
+                            <td>$78.50</td>
+                            <td>Dining</td>
+                            <td><span class="status-badge status-legit">Legitimate</span></td>
+                            <td>0.18</td>
+                        </tr>
+                        <tr>
+                            <td>TRX-2025-010</td>
+                            <td>Mar 1, 2025</td>
+                            <td>Patricia Moore</td>
+                            <td>$5,200.00</td>
+                            <td>Travel</td>
+                            <td><span class="status-badge status-fraud">Fraudulent</span></td>
+                            <td>0.89</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Fraud Trends Chart
+        const fraudTrendsCtx = document.getElementById('fraudTrendsChart').getContext('2d');
+        new Chart(fraudTrendsCtx, {
+            type: 'line',
+            data: {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                datasets: [
+                    {
+                        label: 'Legitimate',
+                        data: [850, 920, 980, 905, 925, 1050, 1150, 1250, 1350, 1450, 1550, 1600],
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    },
+                    {
+                        label: 'Suspicious',
+                        data: [25, 30, 35, 40, 32, 38, 42, 35, 30, 25, 28, 32],
+                        borderColor: '#f59e0b',
+                        backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    },
+                    {
+                        label: 'Fraudulent',
+                        data: [15, 18, 22, 19, 16, 20, 25, 22, 18, 15, 17, 20],
+                        borderColor: '#ef4444',
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: { color: '#e2e8f0' }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.1)'
+                        },
+                        ticks: { color: '#e2e8f0' }
+                    },
+                    x: {
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.1)'
+                        },
+                        ticks: { color: '#e2e8f0' }
+                    }
+                }
+            }
+        });
+
+        // Transaction Categories Chart
+        const categoriesCtx = document.getElementById('categoriesChart').getContext('2d');
+        new Chart(categoriesCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Shopping', 'Travel', 'Electronics', 'Dining', 'Entertainment', 'Other'],
+                datasets: [{
+                    data: [35, 25, 15, 10, 10, 5],
+                    backgroundColor: [
+                        '#6d28d9', // Primary
+                        '#ef4444', // Danger
+                        '#10b981', // Success
+                        '#f59e0b', // Warning
+                        '#3b82f6', // Blue
+                        '#8b5cf6'  // Purple
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: { color: '#e2e8f0' }
+                    }
+                }
+            }
+        });
+
+        // Risk Distribution Chart
+        const riskDistributionCtx = document.getElementById('riskDistributionChart').getContext('2d');
+        new Chart(riskDistributionCtx, {
+            type: 'bar',
+            data: {
+                labels: ['0.0-0.1', '0.1-0.2', '0.2-0.3', '0.3-0.4', '0.4-0.5', '0.5-0.6', '0.6-0.7', '0.7-0.8', '0.8-0.9', '0.9-1.0'],
+                datasets: [{
+                    label: 'Number of Transactions',
+                    data: [3500, 2800, 1900, 1200, 850, 650, 450, 350, 250, 200],
+                    backgroundColor: function(context) {
+                        const index = context.dataIndex;
+                        const value = index / 10; // 0 to 0.9
+                        
+                        if (value < 0.4) return 'rgba(16, 185, 129, 0.7)'; // Green for low risk
+                        if (value < 0.7) return 'rgba(245, 158, 11, 0.7)'; // Yellow for medium risk
+                        return 'rgba(239, 68, 68, 0.7)'; // Red for high risk
+                    },
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            title: function(tooltipItems) {
+                                const item = tooltipItems[0];
+                                return `Risk Score: ${item.label}`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Number of Transactions',
+                            color: '#e2e8f0'
+                        },
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.1)'
+                        },
+                        ticks: { color: '#e2e8f0' }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Risk Score Range',
+                            color: '#e2e8f0'
+                        },
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.1)'
+                        },
+                        ticks: { color: '#e2e8f0' }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
+
