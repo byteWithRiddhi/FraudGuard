@@ -3,5 +3,4 @@ pandas
 numpy
 openpyxl
 scikit-learn
-Mysql
-Xampp
+MongoDB
